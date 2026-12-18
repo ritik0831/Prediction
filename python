@@ -1,0 +1,126 @@
+import streamlit as st
+import numpy as np
+import pandas as pd
+from sklearn.linear_model import LinearRegression
+
+# Page configuration
+st.set_page_config(
+    page_title="Linear Regression Demo",
+    page_icon="📈",
+    layout="centered"
+)
+
+st.title("Linear Regression: Marks Predictor")
+st.write("Can we predict exam marks using study hours?")
+
+
+X = np.array([
+    [1], [2], [3], [4], [5],
+    [6], [7], [8], [9], [10]
+])
+
+y = np.array([
+    35, 42, 48, 55, 61,
+    68, 72, 78, 85, 89
+])
+
+
+model = LinearRegression()
+model.fit(X, y)
+
+
+st.subheader("Try Your Own Prediction")
+
+hours_input = st.text_input(
+    "Enter study hours",
+    value="7.5"
+)
+
+
+normalized = hours_input.strip().lower()
+
+infinity_values = {
+    "inf", "+inf", "infinity",
+    "+infinity", "∞"
+}
+
+if normalized in infinity_values:
+
+    prediction = 100.0
+
+    st.metric(
+        "Predicted Exam Marks",
+        f"{prediction:.2f} / 100"
+    )
+
+    st.success("Maximum marks reached!")
+
+else:
+
+    try:
+        hours = float(hours_input)
+
+        if not np.isfinite(hours) or hours < 0:
+
+            st.error("Enter a valid non-negative number.")
+
+        else:
+
+            # Predict marks
+            raw_prediction = model.predict([[hours]])[0]
+
+            # Restrict marks between 0 and 100
+            prediction = np.clip(raw_prediction, 0, 100)
+
+            st.metric(
+                "Predicted Exam Marks",
+                f"{prediction:.2f} / 100"
+            )
+
+            if prediction >= 100:
+                st.success("Maximum marks reached!")
+
+            # Display learned parameters
+            st.write("Model Information")
+            st.write(f"Slope: {model.coef_[0]:.2f}")
+            st.write(f"Intercept: {model.intercept_:.2f}")
+
+    except ValueError:
+
+        st.error("Please enter a valid number.")
+
+
+st.subheader("Training Data")
+
+training_data = pd.DataFrame({
+    "Study Hours": X.flatten(),
+    "Actual Marks": y
+})
+
+st.scatter_chart(
+    training_data,
+    x="Study Hours",
+    y="Actual Marks"
+)
+
+
+st.subheader("Regression Line")
+
+plot_hours = np.linspace(0, 20, 100).reshape(-1, 1)
+
+plot_marks = np.clip(
+    model.predict(plot_hours),
+    0,
+    100
+)
+
+line_data = pd.DataFrame({
+    "Study Hours": plot_hours.flatten(),
+    "Predicted Marks": plot_marks
+})
+
+st.line_chart(
+    line_data,
+    x="Study Hours",
+    y="Predicted Marks"
+)
